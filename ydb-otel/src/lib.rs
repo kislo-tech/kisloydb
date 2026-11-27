@@ -1,4 +1,4 @@
-//! Bridges [`ydb::DriverTrace`] to OpenTelemetry counters.
+//! Bridges [`ydb::DriverTrace`] (`kisloydb`) to OpenTelemetry counters.
 
 use opentelemetry::metrics::{Counter, Meter};
 use std::sync::Arc;

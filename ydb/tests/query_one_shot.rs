@@ -3,7 +3,7 @@ mod mock_server;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use ydb::{Client, ClientBuilder, Transaction, YdbResult, closure};
+use kisloydb::{Client, ClientBuilder, Transaction, YdbResult, closure};
 use ydb_grpc::ydb_proto::query::{ExecuteQueryResponsePart, TransactionMeta};
 use ydb_grpc::ydb_proto::status_ids::StatusCode;
 

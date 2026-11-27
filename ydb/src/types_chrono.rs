@@ -1,16 +1,18 @@
 //! Chrono conversions for [`crate::Value`] (feature `chrono`).
 //!
-//! YDB datetime values are stored as [`std::time::SystemTime`] in [`Value`].
-//! These impls map common `chrono` types through that representation.
+//! Enable with `kisloydb = { version = "...", features = ["chrono"] }` (on by default).
+//! YDB datetime values are stored as [`std::time::SystemTime`] in [`Value`]; these
+//! impls map common `chrono` types through that representation.
 
+use crate::YdbResult;
 use crate::errors::YdbError;
 use crate::types::Value;
-use crate::YdbResult;
 use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
 use std::time::SystemTime;
 
 /// Which [`Value`] datetime variant to use when encoding chrono types.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(not(feature = "force-exhaustive-all"), non_exhaustive)]
 pub enum ChronoValueKind {
     /// Second granularity (`Value::DateTime`).
     DateTime,
@@ -29,27 +31,6 @@ impl ChronoValueKind {
             Self::Datetime64 => Value::Datetime64(t),
         }
     }
-
-    pub(crate) fn matches_value(self, value: &Value) -> bool {
-        matches!(
-            (self, value),
-            (Self::DateTime, Value::DateTime(_))
-                | (Self::Timestamp, Value::Timestamp(_))
-                | (Self::Datetime64, Value::Datetime64(_))
-                | (
-                    Self::Timestamp,
-                    Value::DateTime(_) | Value::Datetime64(_) | Value::Timestamp64(_)
-                )
-                | (
-                    Self::DateTime,
-                    Value::Timestamp(_) | Value::Datetime64(_) | Value::Timestamp64(_)
-                )
-                | (
-                    Self::Datetime64,
-                    Value::DateTime(_) | Value::Timestamp(_) | Value::Timestamp64(_)
-                )
-        )
-    }
 }
 
 fn system_time_from_datetime(dt: DateTime<Utc>) -> SystemTime {
@@ -60,11 +41,11 @@ fn system_time_from_naive_datetime(dt: NaiveDateTime) -> SystemTime {
     system_time_from_datetime(DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc))
 }
 
-fn system_time_from_naive_date(date: NaiveDate) -> YdbResult<SystemTime> {
+fn system_time_from_naive_date(date: NaiveDate) -> SystemTime {
     let midnight = date
         .and_hms_opt(0, 0, 0)
-        .ok_or_else(|| YdbError::Convert("invalid naive date".to_string()))?;
-    Ok(system_time_from_naive_datetime(midnight))
+        .expect("NaiveDate midnight is always valid");
+    system_time_from_naive_datetime(midnight)
 }
 
 impl From<DateTime<Utc>> for Value {
@@ -99,10 +80,7 @@ impl TryFrom<Value> for NaiveDateTime {
 
 impl From<NaiveDate> for Value {
     fn from(value: NaiveDate) -> Self {
-        Value::Date(
-            system_time_from_naive_date(value)
-                .expect("midnight from valid NaiveDate is always valid"),
-        )
+        Value::Date(system_time_from_naive_date(value))
     }
 }
 
@@ -111,8 +89,7 @@ impl TryFrom<Value> for NaiveDate {
 
     fn try_from(value: Value) -> Result<Self, Self::Error> {
         let st: SystemTime = value.try_into()?;
-        let dt = DateTime::<Utc>::from(st);
-        Ok(dt.date_naive())
+        Ok(DateTime::<Utc>::from(st).date_naive())
     }
 }
 

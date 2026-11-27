@@ -1,0 +1,27 @@
+[package]
+publish = true
+name = "kisloydb-derive"
+version = "0.1.0"
+authors = ["Kislotech <acacita@proton.me>"]
+edition.workspace = true
+license = "Apache-2.0"
+description = "Derive macros for the experimental kisloydb fork (`YdbEnum`) — not the official YDB SDK"
+repository = "https://github.com/kislo-tech/ydb-rs-sdk/tree/master/ydb-derive"
+homepage = "https://github.com/kislo-tech/ydb-rs-sdk"
+documentation = "https://docs.rs/kisloydb-derive"
+readme = "README.md"
+keywords = ["ydb", "database", "derive", "enum"]
+categories = ["database", "development-tools::procedural-macro-helpers"]
+rust-version.workspace = true
+
+[lib]
+proc-macro = true
+
+[lints]
+workspace = true
+
+[dependencies]
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["full"] }
+darling = "0.20"

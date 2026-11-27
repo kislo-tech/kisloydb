@@ -24,7 +24,7 @@ rand = "0.8.5"
 rand_core = "0.6.4"
 tokio = { version = "=1.38.1", features = ["full", "signal"] }
 tokio-util = { version = "=0.7.11" }
-ydb = { path = "../../../ydb" }
+ydb = { path = "../../../ydb", package = "kisloydb" }
 
 [dev-dependencies]
 tokio = { version = "=1.38.1", features = ["test-util"] }

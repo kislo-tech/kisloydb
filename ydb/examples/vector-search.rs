@@ -3,7 +3,9 @@
 
 use std::time::Duration;
 
-use ydb::{Bytes, ClientBuilder, ExecBuilder, QueryStreamBuilder, Value, YdbResult, ydb_struct};
+use kisloydb::{
+    Bytes, ClientBuilder, ExecBuilder, QueryStreamBuilder, Value, YdbResult, ydb_struct,
+};
 
 const EXAMPLE_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -27,13 +29,16 @@ fn convert_vector_to_bytes(vector: &[f32]) -> Bytes {
     Bytes::from(buf)
 }
 
-async fn drop_vector_table_if_exists(qc: &mut ydb::QueryClient, table_name: &str) -> YdbResult<()> {
+async fn drop_vector_table_if_exists(
+    qc: &mut kisloydb::QueryClient,
+    table_name: &str,
+) -> YdbResult<()> {
     idem_exec(qc.exec(format!("DROP TABLE IF EXISTS `{table_name}`"))).await?;
     println!("Vector table dropped");
     Ok(())
 }
 
-async fn create_vector_table(qc: &mut ydb::QueryClient, table_name: &str) -> YdbResult<()> {
+async fn create_vector_table(qc: &mut kisloydb::QueryClient, table_name: &str) -> YdbResult<()> {
     idem_exec(qc.exec(format!(
         "CREATE TABLE IF NOT EXISTS `{table_name}` (
             id Utf8,
@@ -54,7 +59,7 @@ struct Item {
 }
 
 async fn insert_items_as_bytes(
-    qc: &mut ydb::QueryClient,
+    qc: &mut kisloydb::QueryClient,
     table_name: &str,
     items: &[Item],
 ) -> YdbResult<()> {
@@ -90,7 +95,7 @@ async fn insert_items_as_bytes(
 }
 
 async fn add_vector_index(
-    qc: &mut ydb::QueryClient,
+    qc: &mut kisloydb::QueryClient,
     table_name: &str,
     index_name: &str,
     strategy: &str,
@@ -132,7 +137,7 @@ struct SearchHit {
 }
 
 async fn search_items_as_bytes(
-    qc: &mut ydb::QueryClient,
+    qc: &mut kisloydb::QueryClient,
     table_name: &str,
     embedding: &[f32],
     strategy: &str,

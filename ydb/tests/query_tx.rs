@@ -20,7 +20,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use ydb::{
+use kisloydb::{
     Client, ClientBuilder, SessionPoolSettings, Transaction, YdbError, YdbOrCustomerError,
     YdbResult, YdbStatusError, closure,
 };

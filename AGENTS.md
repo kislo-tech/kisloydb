@@ -1,6 +1,8 @@
-# Agent Guidelines — ydb-rs-sdk
+# Agent Guidelines — kisloydb (experimental fork)
 
 Canonical agent entry point. Tool configs (`CLAUDE.md`, Cursor rules) start here and route to [`.agents/`](.agents/).
+
+This repo is a **Kislotech experiment** forked from [ydb-platform/ydb-rs-sdk](https://github.com/ydb-platform/ydb-rs-sdk). Do not present it as the official SDK. Prefer clear “experimental / may break” wording in public docs and crate metadata.
 
 Keep this file **lean** (~60 lines) — it routes to detailed sources. Loading a large AGENTS.md on every session wastes context tokens; use a thin navigation file plus on-demand docs (see [agentsmd/agents.md](https://github.com/agentsmd/agents.md)).
 
@@ -15,7 +17,7 @@ Project knowledge lives in [`.agents/context/`](.agents/context/). Coding rules 
    - toolchain / CI / local dev → [`techContext.md`](.agents/context/techContext.md)
    - API surface / users → [`productContext.md`](.agents/context/productContext.md)
    - scope / goals → [`projectBrief.md`](.agents/context/projectBrief.md)
-3. Quick lookup: [`README.md`](README.md), [`CONTRIBUTING.md`](CONTRIBUTING.md), [docs.rs/ydb](https://docs.rs/ydb)
+3. Quick lookup: [`README.md`](README.md), [`CONTRIBUTING.md`](CONTRIBUTING.md), [docs.rs/kisloydb](https://docs.rs/kisloydb)
 
 **After significant work** — update stable context files (`systemPatterns.md`, `productContext.md`, `techContext.md`, `projectBrief.md`) when the work merges. Do **not** merge changes to `activeContext.md` or `progress.md` (placeholders — see file headers).
 

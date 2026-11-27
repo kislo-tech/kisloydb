@@ -4,7 +4,7 @@
 use std::time::{Duration, Instant};
 
 use tokio::time::sleep;
-use ydb::{ClientBuilder, ExecBuilder, YdbError, YdbResult};
+use kisloydb::{ClientBuilder, ExecBuilder, YdbError, YdbResult};
 
 const EXAMPLE_TIMEOUT: Duration = Duration::from_secs(30);
 

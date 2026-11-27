@@ -13,4 +13,4 @@ path = "src/main.rs"
 async-trait = "0.1"
 slo-framework = { path = "../../slo-framework" }
 tokio = { version = "=1.38.1", features = ["full"] }
-ydb = { path = "../../../../ydb" }
+ydb = { path = "../../../../ydb", package = "kisloydb" }

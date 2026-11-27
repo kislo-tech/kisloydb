@@ -157,6 +157,12 @@ pub enum StoreType {
     Column,
 }
 
+impl Default for StoreType {
+    fn default() -> Self {
+        Self::Unspecified
+    }
+}
+
 impl From<crate::grpc_wrapper::raw_table_service::describe_table::RawStoreType> for StoreType {
     fn from(raw: crate::grpc_wrapper::raw_table_service::describe_table::RawStoreType) -> Self {
         use crate::grpc_wrapper::raw_table_service::describe_table::RawStoreType;

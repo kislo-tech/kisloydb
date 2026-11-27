@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 use crate::errors::{YdbError, YdbResult};
 use crate::grpc_wrapper::raw_table_service::create_table::RawCreateTableColumn;
+use crate::table_service_types::StoreType;
 use crate::types::Value;
 
 /// Column specification for [`CreateTableRequest`] and [`AlterTableRequest`].
@@ -50,12 +51,19 @@ impl TableColumn {
 }
 
 /// CreateTable RPC request (go-sdk: `Session.CreateTable`).
+///
+/// For column-oriented row storage (OLTP column store engine), set
+/// [`Self::store_type`](Self::store_type) to [`StoreType::Column`].
+/// OLAP **column tables** in scheme (`COLUMN_TABLE`) are a separate object type —
+/// inspect [`crate::SchemeEntryType::ColumnTable`] via the scheme client.
 #[derive(Clone, Debug, Default)]
 pub struct CreateTableRequest {
     pub path: String,
     pub columns: Vec<TableColumn>,
     pub primary_key: Vec<String>,
     pub attributes: HashMap<String, String>,
+    /// Row vs column store layout (`CreateTableRequest.store_type` on the wire).
+    pub store_type: StoreType,
 }
 
 impl CreateTableRequest {
@@ -84,9 +92,16 @@ impl CreateTableRequest {
                 columns,
                 primary_key: self.primary_key,
                 attributes: self.attributes,
+                store_type: self.store_type,
                 operation_params,
             },
         )
+    }
+
+    /// Column-oriented storage for analytics-friendly tables.
+    pub fn with_store_type(mut self, store_type: StoreType) -> Self {
+        self.store_type = store_type;
+        self
     }
 
     pub fn with_column(mut self, column: TableColumn) -> Self {

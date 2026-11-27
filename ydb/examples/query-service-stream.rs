@@ -1,6 +1,6 @@
 //! Multi-result-set streaming inside `retry_tx` (lazy tx on implicit session).
 
-use ydb::{ClientBuilder, Transaction, closure};
+use kisloydb::{ClientBuilder, Transaction, closure};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {

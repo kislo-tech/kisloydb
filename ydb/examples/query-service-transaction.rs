@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use ydb::{
+use kisloydb::{
     ClientBuilder, ExecBuilder, QueryExecutor, QueryRowBuilder, Transaction, YdbOrCustomerError,
     YdbResult, YdbResultWithCustomerErr, closure,
 };

@@ -30,7 +30,7 @@ impl Query {
     ///
     /// Example with macros:
     /// ```
-    /// # use ydb::{ydb_params, Query};
+    /// # use kisloydb::{ydb_params, Query};
     /// let query = Query::new("
     ///
     /// SELECT $val AS res
@@ -40,7 +40,7 @@ impl Query {
     /// Example full:
     /// ```
     /// # use std::collections::HashMap;
-    /// # use ydb::{Query, Value};
+    /// # use kisloydb::{Query, Value};
     /// let mut params: HashMap::<String,Value> = HashMap::new();
     /// params.insert("$val".to_string(), Value::from(123 as i64));
     /// let query = Query::new("
@@ -62,7 +62,7 @@ impl Query {
     ///
     ///  Example:
     /// ```
-    /// # use ydb::{ydb_params, Query};
+    /// # use kisloydb::{ydb_params, Query};
     ///
     /// // force use server cache for the query
     /// let q = Query::new("SELECT 1").with_keep_in_cache(true);

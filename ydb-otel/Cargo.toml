@@ -1,12 +1,13 @@
 [package]
-name = "ydb-otel"
+name = "kisloydb-otel"
 version = "0.1.0"
+authors = ["Kislotech <acacita@proton.me>"]
 edition.workspace = true
 license = "Apache-2.0"
-description = "OpenTelemetry DriverTrace adapter for ydb Rust SDK"
-repository = "https://github.com/ydb-platform/ydb-rs-sdk"
+description = "OpenTelemetry DriverTrace adapter for the experimental kisloydb fork"
+repository = "https://github.com/kislo-tech/ydb-rs-sdk"
 rust-version.workspace = true
 
 [dependencies]
 opentelemetry = "0.32"
-ydb = { path = "../ydb" }
+ydb = { path = "../ydb", package = "kisloydb" }

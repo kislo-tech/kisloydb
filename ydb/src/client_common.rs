@@ -36,9 +36,9 @@ impl TokenCache {
             let sender = token_info_sender.clone();
             let driver_trace = driver_trace.clone();
 
-            tokio::spawn(async move {
-                Self::renew_token_async(credentials, sender, driver_trace).await
-            })
+            tokio::spawn(
+                async move { Self::renew_token_async(credentials, sender, driver_trace).await },
+            )
         };
 
         TokenCache {
@@ -91,7 +91,10 @@ impl TokenCache {
             )
             .await;
 
-        let token_len = result.as_ref().map(|t| t.token.expose_secret().len()).unwrap_or(0);
+        let token_len = result
+            .as_ref()
+            .map(|t| t.token.expose_secret().len())
+            .unwrap_or(0);
         driver_trace.on_get_credentials_done(token_len, result.as_ref().err());
 
         sender.send_replace(Some(

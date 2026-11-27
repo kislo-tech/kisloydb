@@ -2,7 +2,7 @@ use std::time::Duration;
 use std::{env, str::FromStr};
 use tokio::time::timeout;
 use tracing::{Level, info};
-use ydb::{ClientBuilder, ServiceAccountCredentials, YdbError, YdbResult};
+use kisloydb::{ClientBuilder, ServiceAccountCredentials, YdbError, YdbResult};
 
 #[tokio::main]
 async fn main() -> YdbResult<()> {

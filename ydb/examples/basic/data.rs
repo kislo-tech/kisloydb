@@ -2,7 +2,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use chrono::NaiveDate;
 use uuid::Uuid;
-use ydb::Value;
+use kisloydb::Value;
 
 use super::series_ops::{episode_row, season_row, series_row};
 

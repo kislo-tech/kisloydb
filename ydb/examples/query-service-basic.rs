@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use ydb::{ClientBuilder, FromYdbRow, Row, YdbResult, ydb_params};
+use kisloydb::{ClientBuilder, FromYdbRow, Row, YdbResult, ydb_params};
 
 #[derive(Debug)]
 struct CounterRow {

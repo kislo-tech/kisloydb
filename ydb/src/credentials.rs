@@ -6,9 +6,6 @@ mod credentials_runtime;
 pub use credentials_oauth2::Oauth2TokenExchangeCredentials;
 
 use crate::client::TimeoutSettings;
-use credentials_runtime::{
-    DEFAULT_HTTP_TOKEN_TIMEOUT, DEFAULT_LOGIN_TIMEOUT, block_on_async, token_info_with_jwt_renew,
-};
 use crate::errors::{YdbError, YdbResult};
 use crate::grpc_connection_manager::GrpcConnectionManager;
 use crate::grpc_wrapper::raw_auth_service::client::RawAuthClient;
@@ -17,7 +14,9 @@ use crate::grpc_wrapper::runtime_interceptors::MultiInterceptor;
 use crate::load_balancer::{SharedLoadBalancer, StaticLoadBalancer};
 use crate::pub_traits::{Credentials, TokenInfo};
 use crate::{GrpcOptions, HasGrpcOptions};
-use chrono::DateTime;
+use credentials_runtime::{
+    DEFAULT_HTTP_TOKEN_TIMEOUT, DEFAULT_LOGIN_TIMEOUT, block_on_async, token_info_with_jwt_renew,
+};
 use http::Uri;
 
 use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
@@ -63,7 +62,7 @@ pub(crate) fn credentials_ref<T: 'static + Credentials>(cred: T) -> CredentialsR
 /// Yandex cloud support GCE token compatible. Use it.
 /// Example:
 /// ```
-/// use ydb::MetadataUrlCredentials;
+/// use kisloydb::MetadataUrlCredentials;
 /// let cred = MetadataUrlCredentials::new();
 /// ```
 pub struct MetadataUrlCredentials {
@@ -81,9 +80,9 @@ impl MetadataUrlCredentials {
     ///
     /// Example:
     /// ```
-    /// # use ydb::YdbResult;
+    /// # use kisloydb::YdbResult;
     /// # fn main()->YdbResult<()>{
-    /// use ydb::MetadataUrlCredentials;
+    /// use kisloydb::MetadataUrlCredentials;
     /// let cred = MetadataUrlCredentials::from_url("http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token")?;
     /// # return Ok(());
     /// # }
@@ -182,7 +181,7 @@ fn get_credentials_from_env() -> YdbResult<Box<dyn Credentials>> {
 ///
 /// Example:
 /// ```no_run
-/// # use ydb::{ClientBuilder, AccessTokenCredentials, YdbResult};
+/// # use kisloydb::{ClientBuilder, AccessTokenCredentials, YdbResult};
 /// # #[tokio::main]
 /// # async fn main() -> YdbResult<()> {
 /// let builder = ClientBuilder::new_from_connection_string("grpc://localhost:2136/local")?;
@@ -203,7 +202,7 @@ impl AccessTokenCredentials {
     ///
     /// Example:
     /// ```
-    /// # use ydb::AccessTokenCredentials;
+    /// # use kisloydb::AccessTokenCredentials;
     /// AccessTokenCredentials::from("asd");
     /// ```
     pub fn from<T: Into<String>>(token: T) -> Self {
@@ -266,7 +265,7 @@ fn token_edges(token: &str) -> Option<(String, String)> {
 ///
 /// Example create token from yandex cloud command line utility:
 /// ```rust
-/// use ydb::CommandLineCredentials;
+/// use kisloydb::CommandLineCredentials;
 ///
 /// let cred = CommandLineCredentials::from_cmd("yc iam create-token").unwrap();
 /// ```
@@ -345,23 +344,23 @@ impl Credentials for CommandLineCredentials {
 ///
 /// Example:
 /// ```
-/// use ydb::ServiceAccountCredentials;
+/// use kisloydb::ServiceAccountCredentials;
 /// let cred = ServiceAccountCredentials::from_env();
 /// ```
 /// or
 /// ```
-/// use ydb::ServiceAccountCredentials;
+/// use kisloydb::ServiceAccountCredentials;
 /// let json = "....";
 /// let cred = ServiceAccountCredentials::from_json(json);
 /// ```
 /// or
 /// ```
-/// use ydb::ServiceAccountCredentials;
+/// use kisloydb::ServiceAccountCredentials;
 /// let cred = ServiceAccountCredentials::new("service_account_id", "key_id", "private_key");
 /// ```
 /// or
 /// ```
-/// use ydb::ServiceAccountCredentials;
+/// use kisloydb::ServiceAccountCredentials;
 /// let cred = ServiceAccountCredentials::from_file("/path/to/file");
 /// ```
 pub struct ServiceAccountCredentials {
@@ -458,24 +457,28 @@ impl ServiceAccountCredentials {
         Ok(token)
     }
 
-    fn get_renew_time_for_lifetime(time: chrono::DateTime<chrono::Utc>) -> Instant {
-        let duration = time - chrono::Utc::now();
-        let seconds = (0.1 * duration.num_seconds() as f64) as u64;
+    fn get_renew_time_for_lifetime(expires_at: time::OffsetDateTime) -> Instant {
+        let now = time::OffsetDateTime::now_utc();
+        let seconds = (0.1 * (expires_at - now).whole_seconds().max(0) as f64) as u64;
         trace!("renew in: {}", seconds);
 
         Instant::now() + Duration::from_secs(seconds)
+    }
+
+    fn parse_expires_at(raw: &str) -> YdbResult<time::OffsetDateTime> {
+        time::OffsetDateTime::parse(raw, &time::format_description::well_known::Rfc3339)
+            .map_err(|e| YdbError::custom(format!("iam expiresAt parse error: {e}")))
     }
 }
 
 impl Credentials for ServiceAccountCredentials {
     fn create_token(&self) -> YdbResult<TokenInfo> {
-        use chrono::Utc;
         #[derive(Deserialize)]
         struct TokenResponse {
             #[serde(rename = "iamToken")]
             iam_token: String,
             #[serde(rename = "expiresAt")]
-            expires_at: DateTime<Utc>,
+            expires_at: String,
         }
 
         #[derive(Serialize)]
@@ -500,8 +503,9 @@ impl Credentials for ServiceAccountCredentials {
                 .await
                 .map_err(|e| YdbError::custom(format!("iam token response: {e}")))?;
 
+            let expires_at = Self::parse_expires_at(&res.expires_at)?;
             Ok(TokenInfo::token(format!("Bearer {}", res.iam_token))
-                .with_renew(Self::get_renew_time_for_lifetime(res.expires_at)))
+                .with_renew(Self::get_renew_time_for_lifetime(expires_at)))
         })
     }
 }
@@ -513,7 +517,7 @@ impl Credentials for ServiceAccountCredentials {
 ///
 /// Example:
 /// ```
-/// use ydb::GCEMetadata;
+/// use kisloydb::GCEMetadata;
 ///
 /// let cred = GCEMetadata::new();
 /// ```
@@ -537,9 +541,9 @@ impl GCEMetadata {
     ///
     /// Example:
     /// ```
-    /// # use ydb::YdbResult;
+    /// # use kisloydb::YdbResult;
     /// # fn main()->YdbResult<()>{
-    /// use ydb::GCEMetadata;
+    /// use kisloydb::GCEMetadata;
     /// let cred = GCEMetadata::from_url("http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token")?;
     /// # return Ok(());
     /// # }
@@ -657,8 +661,7 @@ impl StaticCredentials {
 
 impl Credentials for StaticCredentials {
     fn create_token(&self) -> YdbResult<TokenInfo> {
-        let token =
-            block_on_async(self.acquire_token())?;
+        let token = block_on_async(self.acquire_token())?;
         Ok(token_info_with_jwt_renew(token))
     }
 

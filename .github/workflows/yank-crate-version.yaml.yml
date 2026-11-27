@@ -16,7 +16,7 @@ on:
         options:
           - ydb
           - ydb-grpc
-          - ydb-grpc-helpers
+          - ydb-derive
       version:
         description: "Version of the crate"
         required: true

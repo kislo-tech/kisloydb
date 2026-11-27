@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use tokio::time::sleep;
-use ydb::{ClientBuilder, ListOperationsRequest, OperationKind, YdbResult};
+use kisloydb::{ClientBuilder, ListOperationsRequest, OperationKind, YdbResult};
 
 #[tokio::main]
 async fn main() -> YdbResult<()> {

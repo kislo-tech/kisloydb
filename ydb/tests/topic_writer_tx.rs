@@ -1,7 +1,7 @@
 mod mock_server;
 
 use std::sync::{Arc, Mutex};
-use ydb::{
+use kisloydb::{
     Client, ClientBuilder, PartitioningStrategy, TopicWriterMessage, TopicWriterTxOptionsBuilder,
     Transaction, YdbResult, closure,
 };

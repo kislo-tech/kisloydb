@@ -8,7 +8,7 @@ mod mock_server;
 
 use std::sync::LazyLock;
 
-use ydb::{Client, ClientBuilder, QueryExecutor, Transaction, YdbResult, closure};
+use kisloydb::{Client, ClientBuilder, QueryExecutor, Transaction, YdbResult, closure};
 use ydb_grpc::ydb_proto::query::{ExecuteQueryResponsePart, TransactionMeta};
 use ydb_grpc::ydb_proto::status_ids::StatusCode;
 use ydb_grpc::ydb_proto::{Column, ResultSet, Type, Value, r#type};

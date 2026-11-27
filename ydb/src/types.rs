@@ -119,9 +119,9 @@ impl From<YdbDecimal> for Value {
 /// Convert from Value to primitive rust types do by TryFrom trait
 /// Try need because Value can contain any DB value and it can' check at compile time.
 /// ```rust
-/// # use ydb::YdbResult;
+/// # use kisloydb::YdbResult;
 /// # fn main()->YdbResult<()> {
-/// # use ydb::{Value, YdbError, YdbResult};
+/// # use kisloydb::{Value, YdbError, YdbResult};
 ///
 /// // Simple convert to native type
 /// let v: i16 = Value::Int16(123).try_into()?;
@@ -136,9 +136,9 @@ impl From<YdbDecimal> for Value {
 ///
 /// #### From native type to Value
 /// ```rust
-/// # use ydb::YdbResult;
+/// # use kisloydb::YdbResult;
 /// # fn main()->YdbResult<()> {
-/// # use ydb::{Value, YdbError, YdbResult};
+/// # use kisloydb::{Value, YdbError, YdbResult};
 /// // while convert to Value - value internal type exact same as source type - without auto-extended
 /// // because real target type doesn't known in compile time
 /// let v: Value = (123 as i16).into();
@@ -456,7 +456,7 @@ impl Value {
     /// It can't use one of values because values can be empty.
     /// Example:
     /// ```
-    ///  # use ydb::{Value, YdbResult};
+    ///  # use kisloydb::{Value, YdbResult};
     ///  # fn example() -> YdbResult<()>{
     ///  let v = Value::list_from(0.into(), vec![1.into(), 2.into(), 3.into()])?;
     ///  # Ok(())
@@ -505,7 +505,7 @@ impl Value {
     ///
     /// Example:
     /// ```
-    /// # use ydb::Value;
+    /// # use kisloydb::Value;
     /// let v = Value::struct_from_fields(vec![
     ///     ("id".to_string(), 1.into()),
     ///     ("value".to_string(), "test-value".into()),

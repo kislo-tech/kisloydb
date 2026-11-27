@@ -1,16 +1,26 @@
-## Rust YDB SDK [![Latest Version](https://img.shields.io/crates/v/ydb.svg)](https://crates.io/crates/ydb)
-[Documentation](https://docs.rs/ydb)
+# kisloydb
 
-Rust SDK for YDB.
-Supported rust: 1.88 and newer.
+**Experimental fork.** Not affiliated with [ydb-platform](https://github.com/ydb-platform/ydb-rs-sdk). APIs can break. For production, use official [`ydb`](https://crates.io/crates/ydb).
 
+[crates.io](https://crates.io/crates/kisloydb) · [docs](https://docs.rs/kisloydb) · [repo](https://github.com/kislo-tech/ydb-rs-sdk)
 
-Integration tests, with dependency from real YDB database mark as ignored.
-For run it:
-1. Set YDB_CONNECTION_STRING env
-2. run cargo test -- --include-ignored
+```toml
+kisloydb = "0.19.0"
+```
 
-### Cargo feature force-exhaustive-all
+```rust
+use kisloydb::{ClientBuilder, YdbResult};
 
-disable all non_exhaustive marks in public interface for force
-check new variants at compile time instead of runtime.
+#[tokio::main]
+async fn main() -> YdbResult<()> {
+    let client = ClientBuilder::new_from_connection_string("grpc://localhost:2136/local")?
+        .build()
+        .await?;
+    let mut row = client.query_client().query_row("SELECT 1 AS n").await?;
+    let n: i32 = row.remove_field_by_name("n")?.try_into()?;
+    println!("{n}");
+    Ok(())
+}
+```
+
+Prefer `query_client()`. Rust **1.88+**.

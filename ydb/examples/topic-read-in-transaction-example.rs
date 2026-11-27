@@ -104,12 +104,12 @@ Topic Status: test_topic
 
 */
 
-use std::time::Duration;
-use tokio::time::timeout;
-use ydb::{
+use kisloydb::{
     ClientBuilder, ConsumerBuilder, CreateTopicOptionsBuilder, DescribeTopicOptionsBuilder,
     TopicWriterMessage, TopicWriterOptions, Transaction, YdbError, YdbResult, closure,
 };
+use std::time::Duration;
+use tokio::time::timeout;
 
 /// Sets up the test environment including table and topic creation, and publishes test messages.
 ///
@@ -129,7 +129,7 @@ use ydb::{
 /// - **Primary Key Design**: (topic, partition, offset) prevents duplicate processing
 /// - **Explicit Sequence Numbers**: Ensures deterministic message ordering
 /// - **Wait for Deletion**: Prevents race conditions between drop and create operations
-async fn setup_environment(client: &ydb::Client) -> YdbResult<()> {
+async fn setup_environment(client: &kisloydb::Client) -> YdbResult<()> {
     let mut query_client = client.query_client();
 
     // ============================================================================
@@ -382,7 +382,7 @@ async fn main() -> YdbResult<()> {
                         Ok(Err(err)) => {
                             // Actual error from the topic reader
                             println!("  Error reading batch: {err}");
-                            Err(ydb::YdbOrCustomerError::YDB(err))
+                            Err(kisloydb::YdbOrCustomerError::YDB(err))
                         }
                         Err(_timeout_err) => {
                             // Timeout is NOT an error - it means no more messages are available
@@ -407,7 +407,7 @@ async fn main() -> YdbResult<()> {
             Err(err) => {
                 // Actual error occurred - transaction failed even after retries
                 println!("Transaction failed: {err}");
-                return Err(ydb::YdbOrCustomerError::to_ydb_error(err));
+                return Err(kisloydb::YdbOrCustomerError::to_ydb_error(err));
             }
         }
     }
@@ -510,7 +510,7 @@ async fn main() -> YdbResult<()> {
         }
         Err(err) => {
             println!("❌ Table reading transaction failed: {err}");
-            return Err(ydb::YdbOrCustomerError::to_ydb_error(err));
+            return Err(kisloydb::YdbOrCustomerError::to_ydb_error(err));
         }
     }
 

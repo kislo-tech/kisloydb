@@ -11,8 +11,8 @@ use tracing_subscriber::filter::Targets;
 use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt};
 
-use ydb::traces::filter_ext::{EnvFilterExt, TargetFilterExt};
-use ydb::{ClientBuilder, Row, Transaction, YdbError, YdbResult, closure};
+use kisloydb::traces::filter_ext::{EnvFilterExt, TargetFilterExt};
+use kisloydb::{ClientBuilder, Row, Transaction, YdbError, YdbResult, closure};
 
 static SERVICE_NAME: &str = "example_service";
 

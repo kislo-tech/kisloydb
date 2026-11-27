@@ -4,7 +4,7 @@
 mod data;
 mod series_ops;
 
-use ydb::{ClientBuilder, YdbResult};
+use kisloydb::{ClientBuilder, YdbResult};
 
 #[tokio::main]
 async fn main() -> YdbResult<()> {

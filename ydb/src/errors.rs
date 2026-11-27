@@ -188,7 +188,7 @@ pub struct YdbStatusError {
     /// For get typed status use fn YdbStatusError::operation_status()
     ///
     /// ```
-    /// # use ydb::{YdbResult, YdbStatusError};
+    /// # use kisloydb::{YdbResult, YdbStatusError};
     /// # use ydb_grpc::ydb_proto::status_ids::StatusCode;
     /// # fn main()->YdbResult<()>{
     /// let mut status =YdbStatusError::default();
@@ -235,7 +235,7 @@ impl YdbStatusError {
     /// Got typed operation status or error
     ///
     /// ```
-    /// # use ydb::{YdbResult, YdbStatusError};
+    /// # use kisloydb::{YdbResult, YdbStatusError};
     /// # use ydb_grpc::ydb_proto::status_ids::StatusCode;
     /// # fn main()->YdbResult<()>{
     /// let mut status = YdbStatusError::default();
@@ -307,7 +307,7 @@ pub struct YdbIssue {
     /// Severity of the issue.
     /// For get numeric code - use convert to u32.
     /// ```
-    /// # use ydb::{YdbIssue, YdbIssueSeverity, YdbResult};
+    /// # use kisloydb::{YdbIssue, YdbIssueSeverity, YdbResult};
     /// # fn main()->YdbResult<()>{
     /// let mut issue = YdbIssue::default();
     /// issue.severity = YdbIssueSeverity::Warning;

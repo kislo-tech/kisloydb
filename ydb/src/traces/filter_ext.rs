@@ -13,7 +13,7 @@ use tracing_subscriber::filter::Targets;
 ///
 /// ```no_run
 /// use tracing_subscriber::EnvFilter;
-/// use ydb::traces::filter_ext::EnvFilterExt;
+/// use kisloydb::traces::filter_ext::EnvFilterExt;
 ///
 /// let filter = EnvFilter::try_from_default_env()
 ///     .unwrap_or_else(|_| EnvFilter::new("info"))
@@ -93,7 +93,7 @@ impl EnvFilterExt for EnvFilter {
 /// ```no_run
 /// use tracing::level_filters::LevelFilter;
 /// use tracing_subscriber::filter::Targets;
-/// use ydb::traces::filter_ext::TargetFilterExt;
+/// use kisloydb::traces::filter_ext::TargetFilterExt;
 ///
 /// let targets = Targets::new()
 ///     .with_target("ydb", LevelFilter::TRACE)

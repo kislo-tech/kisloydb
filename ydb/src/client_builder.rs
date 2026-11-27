@@ -5,9 +5,9 @@ use crate::credentials::{
     AccessTokenCredentials, CredentialsRef, GCEMetadata, Oauth2TokenExchangeCredentials,
     ServiceAccountCredentials, StaticCredentials, credentials_ref,
 };
-use crate::driver_trace::{SharedDriverTrace, noop_driver_trace};
 use crate::discovery::{Discovery, StaticDiscovery, TimerDiscovery};
 use crate::discovery_pessimization_interceptor::DiscoveryPessimizationInterceptor;
+use crate::driver_trace::{SharedDriverTrace, noop_driver_trace};
 use crate::errors::{YdbError, YdbResult};
 use crate::grpc_connection_manager::{
     DiscoveryConnectionManager, GrpcConnectionManager, NoBalancer,
@@ -185,8 +185,9 @@ fn oauth2_config(uri: &str, mut client_builder: ClientBuilder) -> YdbResult<Clie
         if key != "oauth2_config" {
             continue;
         }
-        client_builder.credentials =
-            credentials_ref(Oauth2TokenExchangeCredentials::from_config_file(value.as_ref())?);
+        client_builder.credentials = credentials_ref(
+            Oauth2TokenExchangeCredentials::from_config_file(value.as_ref())?,
+        );
         break;
     }
     Ok(client_builder)
@@ -392,7 +393,7 @@ impl ClientBuilder {
     ///
     /// Example:
     /// ```no_run
-    /// # use ydb::{ClientBuilder, StaticDiscovery, YdbResult};
+    /// # use kisloydb::{ClientBuilder, StaticDiscovery, YdbResult};
     ///
     /// # #[tokio::main]
     /// # async fn main() -> YdbResult<()> {
@@ -576,7 +577,8 @@ mod test {
 
     #[test]
     fn dsn_userinfo_sets_static_credentials() -> YdbResult<()> {
-        let builder = ClientBuilder::new_from_connection_string("grpc://alice:secret@host:2136/local")?;
+        let builder =
+            ClientBuilder::new_from_connection_string("grpc://alice:secret@host:2136/local")?;
         assert!(builder.credentials.debug_string().contains("alice"));
         Ok(())
     }

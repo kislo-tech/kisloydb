@@ -47,12 +47,13 @@ impl Oauth2TokenExchangeCredentials {
     }
 
     pub fn from_config_file(path: impl AsRef<std::path::Path>) -> YdbResult<Self> {
-        let bytes = fs::read_to_string(path).map_err(|e| YdbError::custom(format!("read oauth2 config: {e}")))?;
+        let bytes = fs::read_to_string(path)
+            .map_err(|e| YdbError::custom(format!("read oauth2 config: {e}")))?;
         let cfg: OAuth2ConfigFile = serde_json::from_str(&bytes)
             .map_err(|e| YdbError::custom(format!("parse oauth2 config json: {e}")))?;
-        let subject = cfg
-            .subject_credentials
-            .ok_or_else(|| YdbError::custom("oauth2 config: subject-credentials required".to_string()))?;
+        let subject = cfg.subject_credentials.ok_or_else(|| {
+            YdbError::custom("oauth2 config: subject-credentials required".to_string())
+        })?;
         let (token, token_type) = subject.fixed_token()?;
         let mut creds = Self::new(cfg.token_endpoint, token, token_type);
         if let Some(gt) = cfg.grant_type {
@@ -124,7 +125,9 @@ impl Oauth2TokenExchangeCredentials {
         let parsed: TokenResponse = serde_json::from_str(&body)
             .map_err(|e| YdbError::custom(format!("oauth2 token exchange parse response: {e}")))?;
         if parsed.access_token.is_empty() {
-            return Err(YdbError::custom("oauth2 token exchange returned empty access_token".to_string()));
+            return Err(YdbError::custom(
+                "oauth2 token exchange returned empty access_token".to_string(),
+            ));
         }
         Ok(match parsed.token_type.as_deref() {
             Some(tt) if !tt.is_empty() => format!("{} {}", tt, parsed.access_token),
@@ -134,7 +137,10 @@ impl Oauth2TokenExchangeCredentials {
 
     fn exchange_cached(&self) -> YdbResult<TokenInfo> {
         {
-            let guard = self.cache.lock().map_err(|_| YdbError::InternalError("oauth2 cache lock poisoned".into()))?;
+            let guard = self
+                .cache
+                .lock()
+                .map_err(|_| YdbError::InternalError("oauth2 cache lock poisoned".into()))?;
             if let Some(cached) = guard.as_ref()
                 && Instant::now() < cached.renew_at
             {
@@ -148,7 +154,10 @@ impl Oauth2TokenExchangeCredentials {
             token,
             renew_at: info.next_renew,
         };
-        let mut guard = self.cache.lock().map_err(|_| YdbError::InternalError("oauth2 cache lock poisoned".into()))?;
+        let mut guard = self
+            .cache
+            .lock()
+            .map_err(|_| YdbError::InternalError("oauth2 cache lock poisoned".into()))?;
         *guard = Some(cached);
         Ok(info)
     }
@@ -202,14 +211,12 @@ impl OAuth2SubjectConfig {
                 self.config_type
             )));
         }
-        let token = self
-            .token
-            .filter(|t| !t.is_empty())
-            .ok_or_else(|| YdbError::custom("oauth2 subject-credentials: token required".to_string()))?;
-        let token_type = self
-            .token_type
-            .filter(|t| !t.is_empty())
-            .ok_or_else(|| YdbError::custom("oauth2 subject-credentials: token-type required".to_string()))?;
+        let token = self.token.filter(|t| !t.is_empty()).ok_or_else(|| {
+            YdbError::custom("oauth2 subject-credentials: token required".to_string())
+        })?;
+        let token_type = self.token_type.filter(|t| !t.is_empty()).ok_or_else(|| {
+            YdbError::custom("oauth2 subject-credentials: token-type required".to_string())
+        })?;
         Ok((token, token_type))
     }
 }

@@ -1,7 +1,7 @@
 use std::fmt::Write;
 use std::time::{Duration, SystemTime};
 
-use ydb::{
+use kisloydb::{
     Bytes, ExecBuilder, QueryClient, QueryStreamBuilder, TxMode, Value, YdbResult, ydb_struct,
 };
 

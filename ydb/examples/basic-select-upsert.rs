@@ -1,6 +1,6 @@
 use std::time::Duration;
 use tokio::time::timeout;
-use ydb::{ClientBuilder, Row, Transaction, YdbError, YdbResult, closure};
+use kisloydb::{ClientBuilder, Row, Transaction, YdbError, YdbResult, closure};
 
 #[tokio::main]
 async fn main() -> YdbResult<()> {

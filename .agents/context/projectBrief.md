@@ -2,30 +2,32 @@
 
 ## What this is
 
-**ydb-rs-sdk** is the official Rust SDK for [YDB](https://ydb.tech/) — a distributed SQL database. The repository is a Cargo workspace publishing the `ydb` crate (and supporting crates) to [crates.io](https://crates.io/crates/ydb).
+**kisloydb** is an **experimental Kislotech fork** of [ydb-rs-sdk](https://github.com/ydb-platform/ydb-rs-sdk). It is a playground for SDK ideas (auth/DSN, enums, chrono, column store, tracing, …), not a drop-in replacement for the official [`ydb`](https://crates.io/crates/ydb) crate.
 
 ## Goals
 
-- Provide an idiomatic, async Rust client for YDB table, query, scheme, topic, coordination, and discovery APIs.
-- Handle production concerns: connection pooling, load balancing, retries, credentials, TLS.
-- Stay compatible with YDB server protobuf/gRPC contracts via the `ydb-grpc` crate.
-- Maintain semver for published crates; MSRV **1.88**.
+- Try ergonomics and features that may later be proposed upstream or kept for Kislotech services.
+- Stay roughly compatible with YDB server protobuf/gRPC via `ydb-grpc`.
+- Keep the workspace buildable (fmt, clippy, unit tests) while experiments land.
 
 ## Non-goals
 
-- `ydb-grpc` is an internal building block — not a public-facing API for application developers.
-- **SQL/YQL execution via the table client** — use `QueryClient` instead (see `productContext.md`).
-- This repo does not host the YDB server, documentation site, or non-Rust SDKs.
+- **Production support / long-term stability guarantees.** Breaking changes are expected.
+- Replacing or competing with the official SDK for general users.
+- Hosting the YDB server, docs site, or non-Rust SDKs.
+- Treating `ydb-grpc` as a public app API.
 
 ## Key constraints
 
-- **Async runtime**: Tokio-based; public APIs are `async`.
-- **Generated code**: protobuf types live in `ydb-grpc`; regenerating protos is a separate maintenance task.
-- **Integration tests**: require a running YDB instance; marked `#[ignore]` in unit test runs.
-- **CI parity**: changes must pass `cargo fmt --check` and `cargo clippy` (see `techContext.md`).
+- **Async runtime**: Tokio; public APIs are `async`.
+- **Generated code**: protobuf types live in `ydb-grpc`.
+- **Integration tests**: need a running YDB; marked `#[ignore]` unless `YDB_CONNECTION_STRING` + `--include-ignored`.
+- **CI**: `cargo fmt --check` and workspace clippy (see `techContext.md`).
+- **Attribution**: fork of Apache-2.0 upstream; keep LICENSE and clear “not official” wording in public docs.
 
 ## Success criteria for agent work
 
-- Public API changes are intentional, documented, and semver-aware.
-- New code follows existing module boundaries and retry/pool patterns.
-- `.agents/context/` reflects the current state after each significant change.
+- Public docs and crate metadata keep saying this is experimental.
+- Public API changes are intentional; semver is best-effort on a 0.x experiment.
+- New code follows existing module / retry / pool patterns unless the experiment is to change them.
+- `.agents/context/` stays accurate after significant merges.

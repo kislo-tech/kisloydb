@@ -40,15 +40,15 @@ function git_push_tags() {
 }
 
 function publish_crate() {
-    local CRATE_NAME="$1"
+    local DIR_NAME="$1"
     local publish_output
-    if publish_output="$(cd "$CRATE_NAME" && cargo publish 2>&1)"; then
+    if publish_output="$(cd "$DIR_NAME" && cargo publish 2>&1)"; then
         echo "$publish_output"
         return 0
     fi
     echo "$publish_output"
     if echo "$publish_output" | grep -q 'already exists on crates.io'; then
-        echo "$CRATE_NAME is already on crates.io, continuing"
+        echo "$DIR_NAME is already on crates.io, continuing"
         return 0
     fi
     return 1
@@ -61,14 +61,22 @@ function crate_published_on_crates_io() {
 }
 
 function publish_ydb_dependency_crates() {
-    local GRPC_VERSION
+    local GRPC_VERSION DERIVE_VERSION
     GRPC_VERSION=$(version_get "ydb-grpc")
     if crate_published_on_crates_io "ydb-grpc" "$GRPC_VERSION"; then
         echo "ydb-grpc $GRPC_VERSION is already on crates.io"
-        return
+    else
+        echo "Publishing ydb-grpc $GRPC_VERSION before kisloydb (crates.io tarball drops path= deps)"
+        publish_crate "ydb-grpc"
     fi
-    echo "Publishing ydb-grpc $GRPC_VERSION before ydb (crates.io tarball drops path= deps)"
-    publish_crate "ydb-grpc"
+
+    DERIVE_VERSION=$(version_get "ydb-derive")
+    if crate_published_on_crates_io "kisloydb-derive" "$DERIVE_VERSION"; then
+        echo "kisloydb-derive $DERIVE_VERSION is already on crates.io"
+    else
+        echo "Publishing kisloydb-derive $DERIVE_VERSION before kisloydb"
+        publish_crate "ydb-derive"
+    fi
 }
 
 function version_get() {
@@ -113,16 +121,17 @@ function version_set() {
 
   sed -i.bak -e "s/^version *=.*/version = \"$VERSION\"/" "$CRATE_NAME/Cargo.toml"
   if [[ "$CRATE_NAME" == "ydb" ]]; then
-    sed -i -e "s/^ydb *=.*/ydb = \"$VERSION\"/" "README.md"
+    sed -i -e "s/^kisloydb *=.*/kisloydb = \"$VERSION\"/" "README.md"
   fi
 }
 
 function version_dep_set() {
   local DEP_NAME="$1"
   local VERSION="$2"
+  local PATH_DIR="${3:-$DEP_NAME}"
 
   for FILE in $(find . -mindepth 2 -maxdepth 2 -name Cargo.toml); do
-    sed -i.bak -e "s|^$DEP_NAME *=.*|$DEP_NAME = \\{ version = \"$VERSION\", path=\"../$DEP_NAME\"\\}|" "$FILE"
+    sed -i.bak -e "s|^$DEP_NAME *=.*|$DEP_NAME = \\{ version = \"$VERSION\", path=\"../$PATH_DIR\"\\}|" "$FILE"
   done
 }
 
@@ -142,13 +151,14 @@ function bump_version() {
 
   case "$CRATE_NAME" in
     ydb)
-      version_dep_set "ydb" "$VERSION"
+      # Published name differs from directory name.
+      version_dep_set "kisloydb" "$VERSION" "ydb"
       ;;
     ydb-grpc)
-      version_dep_set "ydb-grpc" "$VERSION"
+      version_dep_set "ydb-grpc" "$VERSION" "ydb-grpc"
       ;;
-    ydb-grpc-helpers)
-      # Deprecated crate; not a workspace dependency of ydb / ydb-grpc.
+    ydb-derive)
+      version_dep_set "kisloydb-derive" "$VERSION" "ydb-derive"
       ;;
     *)
       echo "Unexpected crate name '$CRATE_NAME'"

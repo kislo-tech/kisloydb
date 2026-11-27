@@ -87,6 +87,7 @@ Older per-call `.retry_budget()` on builders was removed — it duplicated timeo
 
 ## Related resources
 
-- [docs.rs/ydb](https://docs.rs/ydb) — API reference
+- [docs.rs/kisloydb](https://docs.rs/kisloydb) — this fork’s API (experimental)
+- [crates.io/ydb](https://crates.io/crates/ydb) — official Rust SDK
 - [YDB documentation](https://ydb.tech/docs) — server-side concepts, YQL
 - [ydb-go-sdk](https://github.com/ydb-platform/ydb-go-sdk) — reference for cross-SDK feature parity (retry budget: `retry/budget`)

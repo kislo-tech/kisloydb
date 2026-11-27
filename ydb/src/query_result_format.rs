@@ -13,18 +13,10 @@ pub enum QueryResultFormat {
 }
 
 impl QueryResultFormat {
-    pub(crate) fn apply_to_request(
-        self,
-    ) -> (
-        i32,
-        Option<ArrowFormatSettings>,
-    ) {
+    pub(crate) fn apply_to_request(self) -> (i32, Option<ArrowFormatSettings>) {
         match self {
             Self::YdbValue => (Format::Unspecified as i32, None),
-            Self::Arrow => (
-                Format::Arrow as i32,
-                Some(ArrowFormatSettings::default()),
-            ),
+            Self::Arrow => (Format::Arrow as i32, Some(ArrowFormatSettings::default())),
         }
     }
 }

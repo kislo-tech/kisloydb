@@ -12,11 +12,11 @@ use crate::errors::{Idempotency, YdbError, YdbResult};
 use crate::grpc_connection_manager::GrpcConnectionManager;
 use crate::grpc_wrapper::raw_query_service::client::RawQueryClient;
 use crate::grpc_wrapper::raw_query_service::execute_query::RawExecuteQueryRequest;
-use crate::query_result_format::QueryResultFormat;
 use crate::grpc_wrapper::raw_query_service::stream::ExecuteQueryStream;
 use crate::grpc_wrapper::raw_query_service::transaction_control::{
     RawTxMode, begin_tx_control, tx_id_control,
 };
+use crate::query_result_format::QueryResultFormat;
 use crate::retry_settings::RetrySettings;
 use crate::traces::helpers::ensure_len_string;
 
@@ -541,7 +541,8 @@ async fn client_begin_stream_once_inner(
     concurrent_result_sets: bool,
 ) -> YdbResult<OpenedClientQueryStream> {
     ctx.driver_trace.on_query_execute_start(text.len());
-    let result = client_begin_stream_once_body(ctx, text, params, opts, concurrent_result_sets).await;
+    let result =
+        client_begin_stream_once_body(ctx, text, params, opts, concurrent_result_sets).await;
     ctx.driver_trace
         .on_query_execute_done(result.as_ref().err());
     result

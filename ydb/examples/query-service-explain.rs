@@ -6,7 +6,7 @@
 
 use std::time::Duration;
 
-use ydb::{ClientBuilder, YdbResult};
+use kisloydb::{ClientBuilder, YdbResult};
 
 const QUERY: &str = "SELECT * FROM `.sys/nodes`";
 const EXAMPLE_TIMEOUT: Duration = Duration::from_secs(10);

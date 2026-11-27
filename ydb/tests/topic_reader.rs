@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::task::Poll;
 use tokio::sync::Notify;
-use ydb::{
+use kisloydb::{
     ClientBuilder, Codec, CompressionDecoder, Executor, TopicReader, TopicReaderBatch,
     TopicReaderCommitMarker, TopicReaderOptions, YdbResult,
 };

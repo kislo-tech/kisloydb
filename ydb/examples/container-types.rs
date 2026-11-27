@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::time::Duration;
 use tokio::time::timeout;
-use ydb::{ClientBuilder, Value, YdbError, YdbResult, ydb_params};
+use kisloydb::{ClientBuilder, Value, YdbError, YdbResult, ydb_params};
 
 #[tokio::main]
 async fn main() -> YdbResult<()> {

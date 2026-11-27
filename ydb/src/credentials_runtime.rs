@@ -35,9 +35,8 @@ struct JwtClaims {
 
 /// Renew instant for cached tokens: refresh at ~1/10 of JWT lifetime (see Go `TokenRefreshDivisor`).
 pub(crate) fn token_info_with_jwt_renew(token: String) -> TokenInfo {
-    let next_renew = renew_instant_from_jwt(&token).unwrap_or_else(|| {
-        Instant::now() + crate::pub_traits::DEFAULT_TOKEN_RENEW_INTERVAL
-    });
+    let next_renew = renew_instant_from_jwt(&token)
+        .unwrap_or_else(|| Instant::now() + crate::pub_traits::DEFAULT_TOKEN_RENEW_INTERVAL);
     TokenInfo::token(token).with_renew(next_renew)
 }
 

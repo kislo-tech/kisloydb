@@ -2,11 +2,11 @@
 publish = true
 name = "ydb-grpc"
 version = "0.2.2"
-authors = ["rekby <timofey.koolin@gmail.com>"]
+authors = ["Kislotech <acacita@proton.me>"]
 edition.workspace = true
 license = "Apache-2.0"
-description = "Crate contains generated low-level grpc code from YDB API protobuf, used as base for ydb crate"
-repository = "https://github.com/ydb-platform/ydb-rs-sdk/tree/master/ydb-grpc"
+description = "Generated YDB gRPC protos for the experimental kisloydb fork — not for direct app use"
+repository = "https://github.com/kislo-tech/ydb-rs-sdk/tree/master/ydb-grpc"
 rust-version.workspace = true
 
 [dependencies]

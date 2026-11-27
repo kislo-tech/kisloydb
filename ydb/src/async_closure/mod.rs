@@ -118,7 +118,7 @@ where
 /// # Usage example
 ///
 /// ```no_run
-/// # use ydb::{closure, Transaction};
+/// # use kisloydb::{closure, Transaction};
 /// #
 /// # enum Withdraw {
 /// #     Done { remaining: i64 },

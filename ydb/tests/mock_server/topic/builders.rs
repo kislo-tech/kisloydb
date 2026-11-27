@@ -65,7 +65,7 @@ pub fn read_response(
         offset,
         data.len() as i64,
         data,
-        ydb::Codec::RAW,
+        kisloydb::Codec::RAW,
     )
 }
 
@@ -75,7 +75,7 @@ pub fn read_response_with_codec(
     offset: i64,
     uncompressed_size: i64,
     data: impl Into<Vec<u8>>,
-    codec: ydb::Codec,
+    codec: kisloydb::Codec,
 ) -> TopicReply {
     read_response_batch_with_codec(
         stream_id,
@@ -89,7 +89,7 @@ pub fn read_response_batch_with_codec(
     stream_id: u64,
     partition_session_id: i64,
     messages: Vec<(i64, i64, Vec<u8>)>,
-    codec: ydb::Codec,
+    codec: kisloydb::Codec,
 ) -> TopicReply {
     let message_data = messages
         .into_iter()

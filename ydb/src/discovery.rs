@@ -151,7 +151,7 @@ pub struct StaticDiscovery {
 ///
 /// Example:
 /// ```no_run
-/// # use ydb::{ClientBuilder, StaticDiscovery, YdbResult};
+/// # use kisloydb::{ClientBuilder, StaticDiscovery, YdbResult};
 ///
 /// # #[tokio::main]
 /// # async fn main() -> YdbResult<()> {

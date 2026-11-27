@@ -1,45 +1,38 @@
-//! YDB SDK - a client for YDB.
+//! Experimental Kislotech fork of the YDB Rust client (`kisloydb`).
+//!
+//! **Not** the official SDK. Not for production. APIs may break without ceremony.
+//! Prefer [`ydb`](https://crates.io/crates/ydb) from [ydb-platform/ydb-rs-sdk](https://github.com/ydb-platform/ydb-rs-sdk)
+//! unless you are intentionally living on this playground.
 //!
 //! # Example
 //!
 //! ```no_run
-//! # use ydb::{AccessTokenCredentials, ClientBuilder, YdbResult};
+//! # use kisloydb::{ClientBuilder, YdbResult};
 //! #
 //! # #[tokio::main]
 //! # async fn main() -> YdbResult<()> {
-//!
-//!  // create driver
-//!  let client = ClientBuilder::new_from_connection_string("grpc://localhost:2136/local")?
-//!     .with_credentials(AccessTokenCredentials::from("asd"))
+//! let client = ClientBuilder::new_from_connection_string("grpc://localhost:2136/local")?
 //!     .build()
 //!     .await?;
-//!
-//!  // read query result via Query API
-//!  let mut row = client
-//!     .query_client()
-//!     .query_row("SELECT 1 + 1 AS sum")
-//!     .await?;
-//!  let sum: i32 = row.remove_field_by_name("sum")?.try_into()?;
-//!
-//!  // it will print "sum: 2"
-//!  println!("sum: {}", sum);
-//! #    return Ok(());
+//! let mut row = client.query_client().query_row("SELECT 1 + 1 AS sum").await?;
+//! let sum: i32 = row.remove_field_by_name("sum")?.try_into()?;
+//! println!("sum: {sum}");
+//! # Ok(())
 //! # }
 //! ```
 //!
-//! # More examples
-//! [Examples](https://github.com/ydb-platform/ydb-rs-sdk/tree/master/ydb/examples)
+//! More: [examples](https://github.com/kislo-tech/ydb-rs-sdk/tree/master/ydb/examples)
 
 extern crate core;
 
 mod byte_units;
 pub(crate) mod client;
 mod client_builder;
-mod client_discovery;
 pub(crate) mod client_common;
 pub(crate) mod client_coordination;
 #[cfg(test)]
 mod client_directory_test_integration;
+mod client_discovery;
 pub(crate) mod client_operation;
 pub(crate) mod client_query;
 pub(crate) mod client_scheme;
@@ -49,9 +42,8 @@ mod client_table_test_integration;
 pub(crate) mod client_topic;
 pub(crate) mod connection_pool;
 mod credentials;
-mod driver_trace;
-mod query_result_format;
 pub(crate) mod discovery;
+mod driver_trace;
 mod errors;
 mod grpc;
 pub(crate) mod grpc_connection_manager;
@@ -60,6 +52,7 @@ mod grpc_wrapper;
 mod load_balancer;
 mod pub_traits;
 pub(crate) mod query;
+mod query_result_format;
 pub(crate) mod result;
 mod retry_settings;
 mod session;
@@ -94,9 +87,9 @@ pub(crate) mod topics_writer_tx_test;
 pub mod traces;
 mod trait_operation;
 mod types;
-mod types_converters;
 #[cfg(feature = "chrono")]
 mod types_chrono;
+mod types_converters;
 pub(crate) mod waiter;
 
 #[cfg(test)]
@@ -215,29 +208,29 @@ pub use table_requests::{
 pub use waiter::Waiter;
 // full enum pub types
 pub use crate::{
+    client_discovery::{DiscoveryClient, WhoAmI},
     credentials::{
         AccessTokenCredentials, AnonymousCredentials, CommandLineCredentials, FromEnvCredentials,
         GCEMetadata, MetadataUrlCredentials, Oauth2TokenExchangeCredentials,
         ServiceAccountCredentials, StaticCredentials,
     },
-    client_discovery::{DiscoveryClient, WhoAmI},
     driver_trace::{DriverTrace, noop_driver_trace},
-    query_result_format::QueryResultFormat,
     errors::{
         YdbError, YdbIssue, YdbIssueSeverity, YdbOrCustomerError, YdbResult,
         YdbResultWithCustomerErr, YdbStatusError,
     },
     pub_traits::{Credentials, TokenInfo},
+    query_result_format::QueryResultFormat,
     types::{
         Bytes, Sign, SignedInterval, Value, ValueList, ValueOptional, ValueStruct, YdbDecimal,
     },
 };
 
 #[cfg(feature = "chrono")]
-pub use types_chrono::{datetime_to_value, value_to_datetime, ChronoValueKind};
+pub use types_chrono::{ChronoValueKind, datetime_to_value, value_to_datetime};
 
-#[doc(hidden)]
-pub use sugar::{ydb_enum, ydb_params, ydb_struct};
+/// Derive `From`/`TryFrom` between a unit enum and [`Value`] (see `kisloydb-derive`).
+pub use kisloydb_derive::YdbEnum;
 
 // deprecated types
 

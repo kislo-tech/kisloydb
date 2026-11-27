@@ -190,7 +190,7 @@ impl QueryClient {
     ///
     /// ```no_run
     /// # use std::time::Duration;
-    /// # use ydb::{AccessTokenCredentials, ClientBuilder, TxMode, YdbResultWithCustomerErr, closure};
+    /// # use kisloydb::{AccessTokenCredentials, ClientBuilder, TxMode, YdbResultWithCustomerErr, closure};
     /// #
     /// # #[tokio::main]
     /// # async fn main() -> YdbResultWithCustomerErr<()> {
@@ -368,7 +368,7 @@ impl QueryClient {
     /// [`.timeout()`](ExplainQueryBuilder::timeout).
     ///
     /// ```no_run
-    /// # use ydb::{ClientBuilder, YdbResult};
+    /// # use kisloydb::{ClientBuilder, YdbResult};
     /// # #[tokio::main]
     /// # async fn main() -> YdbResult<()> {
     /// # let client = ClientBuilder::new_from_connection_string("grpc://localhost:2136/local")?

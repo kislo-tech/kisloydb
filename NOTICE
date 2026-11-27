@@ -1,0 +1,9 @@
+kisloydb
+Copyright 2024–2026 Kislotech contributors
+
+This product is an experimental fork of ydb-rs-sdk
+(https://github.com/ydb-platform/ydb-rs-sdk), originally developed by
+YDB Platform contributors and licensed under the Apache License 2.0.
+
+It is not affiliated with or endorsed by the YDB Platform project.
+For production use, prefer the official `ydb` crate on crates.io.

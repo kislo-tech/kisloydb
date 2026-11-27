@@ -7,7 +7,7 @@ mod mock_server;
 
 use std::sync::{Arc, Mutex};
 
-use ydb::{Client, ClientBuilder, YdbError, YdbResult};
+use kisloydb::{Client, ClientBuilder, YdbError, YdbResult};
 use ydb_grpc::ydb_proto::query::{ExecMode, ExecuteQueryRequest, ExecuteQueryResponsePart};
 use ydb_grpc::ydb_proto::status_ids::StatusCode;
 use ydb_grpc::ydb_proto::table_stats::QueryStats;
