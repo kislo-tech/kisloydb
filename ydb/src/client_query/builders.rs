@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 
 use crate::TxMode;
 use crate::errors::{YdbError, YdbResult};
+use crate::query_result_format::QueryResultFormat;
 use crate::result::{ResultSet, Row};
 use crate::types::Value;
 
@@ -110,6 +111,12 @@ impl<'a, K, S> CallBuilder<'a, K, S> {
     /// query retry; the outer `retry_tx` loop owns tx-scoped retries.
     pub fn timeout(mut self, timeout: Duration) -> Self {
         self.opts.timeout = Some(timeout);
+        self
+    }
+
+    /// Request Arrow IPC result format from the Query Service (`FORMAT_ARROW`).
+    pub fn result_format(mut self, format: QueryResultFormat) -> Self {
+        self.opts.result_format = format;
         self
     }
 

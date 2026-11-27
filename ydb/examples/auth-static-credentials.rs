@@ -5,15 +5,9 @@ use ydb::{ClientBuilder, StaticCredentials, YdbError, YdbResult};
 #[tokio::main]
 async fn main() -> YdbResult<()> {
     println!("create client...");
+    // Static login from DSN userinfo (Go SDK parity) or explicit credentials:
     let client_builder =
-        ClientBuilder::new_from_connection_string("grpc://localhost:2136/local".to_string())
-            .unwrap()
-            .with_credentials(StaticCredentials::new(
-                "root".to_string(),
-                "1234".to_string(),
-                http::uri::Uri::from_static("grpc://localhost:2136/local"),
-                "local".to_string(),
-            ));
+        ClientBuilder::new_from_connection_string("grpc://root:1234@localhost:2136/local")?;
 
     let client = match timeout(Duration::from_secs(3), client_builder.build()).await {
         Ok(res) => res?,

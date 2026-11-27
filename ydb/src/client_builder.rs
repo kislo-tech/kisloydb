@@ -2,9 +2,10 @@ use crate::client_common::{DBCredentials, TokenCache};
 use crate::client_metrics::names::MetricsNames;
 use crate::client_topic::compression::Executor;
 use crate::credentials::{
-    AccessTokenCredentials, CredentialsRef, GCEMetadata, ServiceAccountCredentials,
-    StaticCredentials, credentials_ref,
+    AccessTokenCredentials, CredentialsRef, GCEMetadata, Oauth2TokenExchangeCredentials,
+    ServiceAccountCredentials, StaticCredentials, credentials_ref,
 };
+use crate::driver_trace::{SharedDriverTrace, noop_driver_trace};
 use crate::discovery::{Discovery, StaticDiscovery, TimerDiscovery};
 use crate::discovery_pessimization_interceptor::DiscoveryPessimizationInterceptor;
 use crate::errors::{YdbError, YdbResult};
@@ -36,6 +37,7 @@ static PARAM_HANDLERS: Lazy<Mutex<HashMap<String, ParamHandler>>> = Lazy::new(||
         m.insert("ca_certificate".to_string(), ca_certificate);
         m.insert("sa_key_file".to_string(), sa_key_file);
         m.insert("token_file".to_string(), token_file);
+        m.insert("oauth2_config".to_string(), oauth2_config);
         m.insert("use_discovery".to_string(), use_discovery);
         m
     })
@@ -178,6 +180,18 @@ fn ca_certificate(uri: &str, mut client_builder: ClientBuilder) -> YdbResult<Cli
     Ok(client_builder)
 }
 
+fn oauth2_config(uri: &str, mut client_builder: ClientBuilder) -> YdbResult<ClientBuilder> {
+    for (key, value) in url::Url::parse(uri)?.query_pairs() {
+        if key != "oauth2_config" {
+            continue;
+        }
+        client_builder.credentials =
+            credentials_ref(Oauth2TokenExchangeCredentials::from_config_file(value.as_ref())?);
+        break;
+    }
+    Ok(client_builder)
+}
+
 fn token_file(uri: &str, mut client_builder: ClientBuilder) -> YdbResult<ClientBuilder> {
     for (key, value) in url::Url::parse(uri)?.query_pairs() {
         if key != "token_file" {
@@ -228,6 +242,7 @@ fn use_discovery(uri: &str, mut client_builder: ClientBuilder) -> YdbResult<Clie
 
 pub struct ClientBuilder {
     pub(crate) credentials: CredentialsRef,
+    pub(crate) driver_trace: SharedDriverTrace,
     pub(crate) database: String,
     discovery_interval: Duration,
     pub(crate) endpoint: String,
@@ -269,6 +284,23 @@ impl ClientBuilder {
                 client_builder = handler(url.as_str(), client_builder)?;
             }
         }
+
+        if !url.username().is_empty() {
+            let password = url.password().unwrap_or_default();
+            if client_builder.grpc_opts.tls_config.is_none() && url.scheme() == "grpcs" {
+                client_builder = ca_certificate(url.as_str(), client_builder)?;
+            }
+            let endpoint = Uri::from_str(client_builder.endpoint.as_str())?;
+            let creds = StaticCredentials::new(
+                url.username().to_string(),
+                password.to_string(),
+                endpoint,
+                client_builder.database.clone(),
+            )
+            .with_grpc_opts(client_builder.grpc_opts.clone());
+            client_builder.credentials = credentials_ref(creds);
+        }
+
         Ok(client_builder)
     }
 
@@ -282,8 +314,9 @@ impl ClientBuilder {
             .unwrap_or_else(RetrySettings::with_default_backoff);
 
         let db_cred = DBCredentials {
-            token_cache: TokenCache::new(self.credentials.clone()),
+            token_cache: TokenCache::new(self.credentials.clone(), self.driver_trace.clone()),
             database: self.database.clone(),
+            driver_trace: self.driver_trace,
         };
 
         let interceptor =
@@ -336,6 +369,12 @@ impl ClientBuilder {
 
     pub fn with_credentials<T: Credentials + 'static>(mut self, cred: T) -> Self {
         self.credentials = credentials_ref(cred);
+        self
+    }
+
+    /// Attach trace hooks for credentials and query events (see also `ydb_otel` crate).
+    pub fn with_driver_trace(mut self, trace: SharedDriverTrace) -> Self {
+        self.driver_trace = trace;
         self
     }
 
@@ -393,6 +432,7 @@ impl ClientBuilder {
     fn new() -> Self {
         Self {
             credentials: credentials_ref(AccessTokenCredentials::from("")),
+            driver_trace: noop_driver_trace(),
             database: "/local".to_string(),
             discovery_interval: Duration::from_secs(60),
             endpoint: "grpc://localhost:2135".to_string(),
@@ -532,6 +572,13 @@ mod test {
             "grpc://asd:222/qwe?token_file=/nonexistent/path/token.txt",
         );
         assert!(matches!(res, Err(YdbError::Custom(_))));
+    }
+
+    #[test]
+    fn dsn_userinfo_sets_static_credentials() -> YdbResult<()> {
+        let builder = ClientBuilder::new_from_connection_string("grpc://alice:secret@host:2136/local")?;
+        assert!(builder.credentials.debug_string().contains("alice"));
+        Ok(())
     }
 
     #[test]

@@ -1,0 +1,12 @@
+[package]
+name = "ydb-otel"
+version = "0.1.0"
+edition.workspace = true
+license = "Apache-2.0"
+description = "OpenTelemetry DriverTrace adapter for ydb Rust SDK"
+repository = "https://github.com/ydb-platform/ydb-rs-sdk"
+rust-version.workspace = true
+
+[dependencies]
+opentelemetry = "0.32"
+ydb = { path = "../ydb" }

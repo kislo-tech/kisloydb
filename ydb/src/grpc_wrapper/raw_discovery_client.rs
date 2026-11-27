@@ -5,7 +5,9 @@ use crate::grpc_wrapper::raw_services::{GrpcServiceForDiscovery, Service};
 use crate::grpc_wrapper::runtime_interceptors::InterceptedChannel;
 use itertools::Itertools;
 use ydb_grpc::ydb_proto::discovery::v1::discovery_service_client::DiscoveryServiceClient;
-use ydb_grpc::ydb_proto::discovery::{ListEndpointsRequest, ListEndpointsResult};
+use ydb_grpc::ydb_proto::discovery::{
+    ListEndpointsRequest, ListEndpointsResult, WhoAmIRequest, WhoAmIResult,
+};
 
 pub struct GrpcDiscoveryClient {
     service: DiscoveryServiceClient<InterceptedChannel>,
@@ -51,6 +53,13 @@ impl GrpcDiscoveryClient {
             })
             .collect_vec();
         Ok(res)
+    }
+
+    #[tracing::instrument(name = "ydb.grpc.WhoAmI", skip(self), fields(db.system.name = "ydb"), err)]
+    pub(crate) async fn who_am_i(&mut self, include_groups: bool) -> YdbResult<WhoAmIResult> {
+        let req = WhoAmIRequest { include_groups };
+        let resp = self.service.who_am_i(req).await?;
+        Ok(grpc_read_operation_result(resp)?)
     }
 }
 

@@ -6,13 +6,12 @@ use crate::grpc_wrapper::raw_query_service::status::check_status;
 use crate::grpc_wrapper::raw_table_service::value::{
     RawColumn, RawResultSet, RawTypedValue, RawValue,
 };
+use crate::query_result_format::QueryResultFormat;
 use crate::types::Value;
 use ydb_grpc::ydb_proto::query::{
     ExecMode, ExecuteQueryRequest, ExecuteQueryResponsePart, QueryContent, SchemaInclusionMode,
     StatsMode, Syntax, execute_query_request,
 };
-use ydb_grpc::ydb_proto::result_set::Format;
-
 /// `Ydb.Query.ExecMode` values the SDK sends.
 ///
 /// The proto also defines `PARSE` and `VALIDATE`, which the Query Service does not accept:
@@ -45,6 +44,7 @@ pub(crate) struct RawExecuteQueryRequest {
     pub collect_stats: bool,
     pub concurrent_result_sets: bool,
     pub exec_mode: RawExecMode,
+    pub result_format: QueryResultFormat,
 }
 
 impl RawExecuteQueryRequest {
@@ -68,12 +68,14 @@ impl RawExecuteQueryRequest {
             collect_stats,
             concurrent_result_sets: false,
             exec_mode: RawExecMode::Execute,
+            result_format: QueryResultFormat::default(),
         })
     }
 }
 
 impl From<RawExecuteQueryRequest> for ExecuteQueryRequest {
     fn from(request: RawExecuteQueryRequest) -> Self {
+        let (result_set_format, arrow_format_settings) = request.result_format.apply_to_request();
         Self {
             session_id: request.session_id,
             exec_mode: ExecMode::from(request.exec_mode) as i32,
@@ -97,8 +99,8 @@ impl From<RawExecuteQueryRequest> for ExecuteQueryRequest {
             pool_id: String::new(),
             stats_period_ms: 0,
             schema_inclusion_mode: SchemaInclusionMode::Unspecified as i32,
-            result_set_format: Format::Unspecified as i32,
-            arrow_format_settings: None,
+            result_set_format,
+            arrow_format_settings,
         }
     }
 }

@@ -168,6 +168,7 @@ impl QueryClient {
         session_pool: SessionPool,
         retry_settings: RetrySettings,
         metrics_names: MetricsNames,
+        driver_trace: crate::driver_trace::SharedDriverTrace,
     ) -> Self {
         Self {
             ctx: ClientExecContext {
@@ -175,6 +176,7 @@ impl QueryClient {
                 session_pool,
                 retry_settings,
                 metrics_names,
+                driver_trace,
             },
         }
     }
@@ -691,6 +693,7 @@ mod unit_tests {
             pool.clone(),
             RetrySettings::dont_retry(),
             MetricsNames::new(None),
+            crate::driver_trace::noop_driver_trace(),
         );
         let observed_pool = pool.clone();
 
@@ -716,6 +719,7 @@ mod unit_tests {
             pool,
             RetrySettings::dont_retry(),
             MetricsNames::new(None),
+            crate::driver_trace::noop_driver_trace(),
         );
         let callback_called = Arc::new(AtomicBool::new(false));
         let observed_called = callback_called.clone();
@@ -742,6 +746,7 @@ mod unit_tests {
             pool,
             RetrySettings::dont_retry(),
             MetricsNames::new(None),
+            crate::driver_trace::noop_driver_trace(),
         );
         let callback_called = Arc::new(AtomicBool::new(false));
 
@@ -781,6 +786,7 @@ mod unit_tests {
             pool,
             RetrySettings::with_default_backoff(),
             MetricsNames::new(None),
+            crate::driver_trace::noop_driver_trace(),
         );
         let callback_calls = Arc::new(AtomicUsize::new(0));
         let observed_calls = callback_calls.clone();

@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "ydb",
+    "ydb-otel",
     "ydb-grpc",
     #    "ydb-grpc-helpers",
     "tests/slo/slo-framework",

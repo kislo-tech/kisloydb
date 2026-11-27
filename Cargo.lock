@@ -3998,6 +3998,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ydb-otel"
+version = "0.1.0"
+dependencies = [
+ "opentelemetry 0.32.0",
+ "ydb",
+]
+
+[[package]]
 name = "yoke"
 version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

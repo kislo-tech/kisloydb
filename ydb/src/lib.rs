@@ -35,6 +35,7 @@ extern crate core;
 mod byte_units;
 pub(crate) mod client;
 mod client_builder;
+mod client_discovery;
 pub(crate) mod client_common;
 pub(crate) mod client_coordination;
 #[cfg(test)]
@@ -48,6 +49,8 @@ mod client_table_test_integration;
 pub(crate) mod client_topic;
 pub(crate) mod connection_pool;
 mod credentials;
+mod driver_trace;
+mod query_result_format;
 pub(crate) mod discovery;
 mod errors;
 mod grpc;
@@ -92,6 +95,8 @@ pub mod traces;
 mod trait_operation;
 mod types;
 mod types_converters;
+#[cfg(feature = "chrono")]
+mod types_chrono;
 pub(crate) mod waiter;
 
 #[cfg(test)]
@@ -212,8 +217,12 @@ pub use waiter::Waiter;
 pub use crate::{
     credentials::{
         AccessTokenCredentials, AnonymousCredentials, CommandLineCredentials, FromEnvCredentials,
-        GCEMetadata, MetadataUrlCredentials, ServiceAccountCredentials, StaticCredentials,
+        GCEMetadata, MetadataUrlCredentials, Oauth2TokenExchangeCredentials,
+        ServiceAccountCredentials, StaticCredentials,
     },
+    client_discovery::{DiscoveryClient, WhoAmI},
+    driver_trace::{DriverTrace, noop_driver_trace},
+    query_result_format::QueryResultFormat,
     errors::{
         YdbError, YdbIssue, YdbIssueSeverity, YdbOrCustomerError, YdbResult,
         YdbResultWithCustomerErr, YdbStatusError,
@@ -223,6 +232,12 @@ pub use crate::{
         Bytes, Sign, SignedInterval, Value, ValueList, ValueOptional, ValueStruct, YdbDecimal,
     },
 };
+
+#[cfg(feature = "chrono")]
+pub use types_chrono::{datetime_to_value, value_to_datetime, ChronoValueKind};
+
+#[doc(hidden)]
+pub use sugar::{ydb_enum, ydb_params, ydb_struct};
 
 // deprecated types
 

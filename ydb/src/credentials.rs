@@ -1,4 +1,14 @@
+#[path = "credentials_oauth2.rs"]
+mod credentials_oauth2;
+#[path = "credentials_runtime.rs"]
+mod credentials_runtime;
+
+pub use credentials_oauth2::Oauth2TokenExchangeCredentials;
+
 use crate::client::TimeoutSettings;
+use credentials_runtime::{
+    DEFAULT_HTTP_TOKEN_TIMEOUT, DEFAULT_LOGIN_TIMEOUT, block_on_async, token_info_with_jwt_renew,
+};
 use crate::errors::{YdbError, YdbResult};
 use crate::grpc_connection_manager::GrpcConnectionManager;
 use crate::grpc_wrapper::raw_auth_service::client::RawAuthClient;
@@ -323,10 +333,7 @@ impl Credentials for CommandLineCredentials {
     }
 
     fn debug_string(&self) -> String {
-        match self.create_token() {
-            Ok(token_info) => Self::describe_token(token_info.token.expose_secret()),
-            Err(err) => format!("err: {err}"),
-        }
+        "CommandLineCredentials".to_string()
     }
 }
 
@@ -477,17 +484,25 @@ impl Credentials for ServiceAccountCredentials {
         }
 
         let jwt = self.build_jwt()?;
+        block_on_async(async {
+            let req = TokenRequest { jwt };
+            let client = reqwest::Client::builder()
+                .timeout(DEFAULT_HTTP_TOKEN_TIMEOUT)
+                .build()
+                .map_err(|e| YdbError::custom(format!("iam http client: {e}")))?;
+            let res: TokenResponse = client
+                .request(reqwest::Method::POST, self.audience_url.clone())
+                .json(&req)
+                .send()
+                .await
+                .map_err(|e| YdbError::custom(format!("iam token request: {e}")))?
+                .json()
+                .await
+                .map_err(|e| YdbError::custom(format!("iam token response: {e}")))?;
 
-        let req = TokenRequest { jwt };
-        let client = reqwest::blocking::Client::new();
-        let res: TokenResponse = client
-            .request(reqwest::Method::POST, self.audience_url.clone())
-            .json(&req)
-            .send()?
-            .json()?;
-
-        Ok(TokenInfo::token(format!("Bearer {}", res.iam_token))
-            .with_renew(Self::get_renew_time_for_lifetime(res.expires_at)))
+            Ok(TokenInfo::token(format!("Bearer {}", res.iam_token))
+                .with_renew(Self::get_renew_time_for_lifetime(res.expires_at)))
+        })
     }
 }
 
@@ -551,16 +566,25 @@ impl Credentials for GCEMetadata {
             token_type: String,
         }
 
-        let client = reqwest::blocking::Client::new();
-        let res: TokenResponse = client
-            .request(reqwest::Method::GET, self.uri.as_str())
-            .header("Metadata-Flavor", "Google")
-            .send()?
-            .json()?;
-        Ok(
-            TokenInfo::token(format!("{} {}", res.token_type, res.access_token))
-                .with_renew(Instant::now().add(Duration::from_secs(res.expires_in))),
-        )
+        block_on_async(async {
+            let client = reqwest::Client::builder()
+                .timeout(DEFAULT_HTTP_TOKEN_TIMEOUT)
+                .build()
+                .map_err(|e| YdbError::custom(format!("metadata http client: {e}")))?;
+            let res: TokenResponse = client
+                .request(reqwest::Method::GET, self.uri.as_str())
+                .header("Metadata-Flavor", "Google")
+                .send()
+                .await
+                .map_err(|e| YdbError::custom(format!("metadata token request: {e}")))?
+                .json()
+                .await
+                .map_err(|e| YdbError::custom(format!("metadata token response: {e}")))?;
+            Ok(
+                TokenInfo::token(format!("{} {}", res.token_type, res.access_token))
+                    .with_renew(Instant::now().add(Duration::from_secs(res.expires_in))),
+            )
+        })
     }
 
     fn debug_string(&self) -> String {
@@ -574,6 +598,7 @@ pub struct StaticCredentials {
     database: String,
     endpoint: Uri,
     grpc_opts: GrpcOptions,
+    login_timeout: Duration,
 }
 
 impl StaticCredentials {
@@ -586,19 +611,31 @@ impl StaticCredentials {
             self.grpc_opts.clone(),
         );
 
-        let mut auth_client = empty_connection_manager
-            .get_auth_service(RawAuthClient::new)
-            .await?;
-
-        // TODO: add configurable authorization request timeout
-        let raw_request = RawLoginRequest {
-            operation_params: TimeoutSettings::default().operation_params(),
-            user: self.username.clone(),
-            password: self.password.expose_secret().clone(),
+        let login = async {
+            let mut auth_client = empty_connection_manager
+                .get_auth_service(RawAuthClient::new)
+                .await?;
+            let op_params = TimeoutSettings {
+                operation_timeout: Some(self.login_timeout),
+            }
+            .operation_params();
+            let raw_request = RawLoginRequest {
+                operation_params: op_params,
+                user: self.username.clone(),
+                password: self.password.expose_secret().clone(),
+            };
+            let raw_response = auth_client.login(raw_request).await?;
+            Ok(raw_response.token)
         };
 
-        let raw_response = auth_client.login(raw_request).await?;
-        Ok(raw_response.token)
+        tokio::time::timeout(self.login_timeout, login)
+            .await
+            .map_err(|_| {
+                YdbError::custom(format!(
+                    "static credentials login timed out after {:?}",
+                    self.login_timeout
+                ))
+            })?
     }
 
     pub fn new(username: String, password: String, endpoint: Uri, database: String) -> Self {
@@ -608,14 +645,25 @@ impl StaticCredentials {
             database,
             endpoint,
             grpc_opts: GrpcOptions::default(),
+            login_timeout: DEFAULT_LOGIN_TIMEOUT,
         }
+    }
+
+    pub fn with_login_timeout(mut self, timeout: Duration) -> Self {
+        self.login_timeout = timeout;
+        self
     }
 }
 
 impl Credentials for StaticCredentials {
-    #[tokio::main(flavor = "current_thread")]
-    async fn create_token(&self) -> YdbResult<TokenInfo> {
-        Ok(TokenInfo::token(self.acquire_token().await?))
+    fn create_token(&self) -> YdbResult<TokenInfo> {
+        let token =
+            block_on_async(self.acquire_token())?;
+        Ok(token_info_with_jwt_renew(token))
+    }
+
+    fn debug_string(&self) -> String {
+        format!("Static{{user:{:?}}}", self.username)
     }
 }
 

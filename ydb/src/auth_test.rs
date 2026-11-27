@@ -367,8 +367,8 @@ fn anonymous_credentials_produce_empty_token() -> YdbResult<()> {
 /// `acquire_token` used to `unwrap` the `get_auth_service` result. Point it at
 /// a closed loopback port: the failure must surface as an error, not a panic.
 /// Loopback refuses immediately, so this needs no network and no YDB.
-#[test]
-fn static_credentials_unreachable_endpoint_reports_error() {
+#[tokio::test(flavor = "multi_thread")]
+async fn static_credentials_unreachable_endpoint_reports_error() {
     let cred = StaticCredentials::new(
         "root".to_string(),
         "1234".to_string(),
@@ -376,8 +376,9 @@ fn static_credentials_unreachable_endpoint_reports_error() {
         "/local".to_string(),
     );
 
-    let err = cred
-        .create_token()
+    let err = tokio::task::spawn_blocking(move || cred.create_token())
+        .await
+        .expect("spawn_blocking join")
         .expect_err("an unreachable endpoint must not produce a token");
 
     assert!(

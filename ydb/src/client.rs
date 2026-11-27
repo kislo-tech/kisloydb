@@ -1,6 +1,7 @@
 use crate::RetrySettings;
 use crate::client_common::DBCredentials;
 use crate::client_coordination::client::CoordinationClient;
+use crate::client_discovery::DiscoveryClient;
 use crate::client_operation::OperationClient;
 use crate::client_query::QueryClient;
 use crate::client_scheme::client::SchemeClient;
@@ -143,6 +144,7 @@ impl Client {
             self.session_pool.clone(),
             self.retry_settings.clone(),
             self.metrics_names.clone(),
+            self.credentials.driver_trace.clone(),
         )
     }
 
@@ -178,6 +180,12 @@ impl Client {
     #[instrument(name = "ydb.Driver.OperationClient", skip_all, fields(db.system.name = "ydb", db.namespace = %self.credentials.database))]
     pub fn operation_client(&self) -> OperationClient {
         OperationClient::new(self.connection_manager.clone(), self.retry_settings.clone())
+    }
+
+    /// Discovery helpers (`WhoAmI`, etc.).
+    #[instrument(name = "ydb.Driver.DiscoveryClient", skip_all, fields(db.system.name = "ydb", db.namespace = %self.credentials.database))]
+    pub fn discovery_client(&self) -> DiscoveryClient {
+        DiscoveryClient::new(self.connection_manager.clone())
     }
 
     /// Wait initialization completed

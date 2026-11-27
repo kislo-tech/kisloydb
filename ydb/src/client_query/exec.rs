@@ -7,10 +7,12 @@ use futures_util::{FutureExt, TryFutureExt};
 use tokio::time::timeout;
 
 use crate::client_metrics::names::MetricsNames;
+use crate::driver_trace::SharedDriverTrace;
 use crate::errors::{Idempotency, YdbError, YdbResult};
 use crate::grpc_connection_manager::GrpcConnectionManager;
 use crate::grpc_wrapper::raw_query_service::client::RawQueryClient;
 use crate::grpc_wrapper::raw_query_service::execute_query::RawExecuteQueryRequest;
+use crate::query_result_format::QueryResultFormat;
 use crate::grpc_wrapper::raw_query_service::stream::ExecuteQueryStream;
 use crate::grpc_wrapper::raw_query_service::transaction_control::{
     RawTxMode, begin_tx_control, tx_id_control,
@@ -38,6 +40,7 @@ pub(crate) struct CallOptions {
     pub tx_mode: Option<TxMode>,
     /// One-shot [`QueryClient`] only: send `ExecuteQuery` with an empty `session_id`.
     pub implicit_session: bool,
+    pub result_format: QueryResultFormat,
 }
 
 impl CallOptions {
@@ -52,6 +55,7 @@ pub(crate) struct ClientExecContext {
     pub session_pool: SessionPool,
     pub retry_settings: RetrySettings,
     pub metrics_names: MetricsNames,
+    pub driver_trace: SharedDriverTrace,
 }
 
 /// Opened client stream and its explicit session ownership mode.
@@ -514,6 +518,7 @@ async fn client_implicit_session_request(
         opts.collect_stats,
     )?;
     req.concurrent_result_sets = concurrent_result_sets;
+    req.result_format = opts.result_format;
     Ok((client, req))
 }
 
@@ -529,6 +534,20 @@ pub(super) fn client_begin_stream_once<'a>(
 
 #[instrument(name = "ydb.Query.BeginStreamOnce", skip_all, fields(db.system.name = "ydb"), err)]
 async fn client_begin_stream_once_inner(
+    ctx: &ClientExecContext,
+    text: &str,
+    params: &HashMap<String, Value>,
+    opts: &CallOptions,
+    concurrent_result_sets: bool,
+) -> YdbResult<OpenedClientQueryStream> {
+    ctx.driver_trace.on_query_execute_start(text.len());
+    let result = client_begin_stream_once_body(ctx, text, params, opts, concurrent_result_sets).await;
+    ctx.driver_trace
+        .on_query_execute_done(result.as_ref().err());
+    result
+}
+
+async fn client_begin_stream_once_body(
     ctx: &ClientExecContext,
     text: &str,
     params: &HashMap<String, Value>,
@@ -580,6 +599,7 @@ async fn open_pooled_query_stream(
             opts.collect_stats,
         )?;
         req.concurrent_result_sets = concurrent_result_sets;
+        req.result_format = opts.result_format;
         let stream = client
             .execute_query(req)
             .boxed()
@@ -776,6 +796,7 @@ fn tx_execute_request(
         opts.collect_stats,
     )?;
     request.concurrent_result_sets = concurrent_result_sets;
+    request.result_format = opts.result_format;
     Ok(request)
 }
 
@@ -1010,6 +1031,7 @@ pub(super) fn build_client_execute_request_for_test(
     )
     .expect("valid test request");
     req.concurrent_result_sets = concurrent_result_sets;
+    req.result_format = opts.result_format;
     req
 }
 

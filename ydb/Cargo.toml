@@ -18,6 +18,8 @@ rust-version.workspace = true
 workspace = true
 
 [features]
+default = ["chrono"]
+chrono = []
 force-exhaustive-all = [
 ] # The feature disable all non_exhaustive attributes in ydb public interface.
 

@@ -2,43 +2,50 @@ use crate::RetrySettings;
 use crate::YdbError;
 use crate::closure;
 use crate::credentials::CredentialsRef;
+use crate::driver_trace::SharedDriverTrace;
 use crate::errors::Idempotency;
 use crate::errors::YdbResult;
 use crate::pub_traits::TokenInfo;
 use crate::waiter::Waiter;
-use secrecy::SecretString;
+use secrecy::{ExposeSecret, SecretString};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use tokio::sync::watch;
 use tracing::trace;
 
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub(crate) struct DBCredentials {
     pub(crate) database: String,
     pub(crate) token_cache: TokenCache,
+    pub(crate) driver_trace: SharedDriverTrace,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub(crate) struct TokenCache {
     pub(crate) credentials: CredentialsRef,
+    driver_trace: SharedDriverTrace,
     renewing_task: Arc<Mutex<Option<tokio::task::JoinHandle<()>>>>,
     token_info_sender: watch::Sender<Option<YdbResult<TokenInfo>>>,
 }
 
 impl TokenCache {
-    pub(crate) fn new(credentials: CredentialsRef) -> Self {
+    pub(crate) fn new(credentials: CredentialsRef, driver_trace: SharedDriverTrace) -> Self {
         let (token_info_sender, _receiver) = watch::channel(None);
         let initial_renew_task = {
             let credentials = credentials.clone();
             let sender = token_info_sender.clone();
+            let driver_trace = driver_trace.clone();
 
-            tokio::spawn(async move { Self::renew_token_async(credentials, sender).await })
+            tokio::spawn(async move {
+                Self::renew_token_async(credentials, sender, driver_trace).await
+            })
         };
 
         TokenCache {
             renewing_task: Arc::new(Mutex::new(Some(initial_renew_task))),
             token_info_sender,
             credentials,
+            driver_trace,
         }
     }
 
@@ -64,13 +71,16 @@ impl TokenCache {
         tokio::spawn(Self::renew_token_async(
             self.credentials.clone(),
             self.token_info_sender.clone(),
+            self.driver_trace.clone(),
         ))
     }
 
     async fn renew_token_async(
         credentials: CredentialsRef,
         sender: watch::Sender<Option<YdbResult<TokenInfo>>>,
+        driver_trace: SharedDriverTrace,
     ) {
+        driver_trace.on_get_credentials_start();
         let result = RetrySettings::with_default_backoff()
             .retry_on_retriable_errors(
                 Idempotency::Idempotent,
@@ -80,6 +90,9 @@ impl TokenCache {
                 }),
             )
             .await;
+
+        let token_len = result.as_ref().map(|t| t.token.expose_secret().len()).unwrap_or(0);
+        driver_trace.on_get_credentials_done(token_len, result.as_ref().err());
 
         sender.send_replace(Some(
             result

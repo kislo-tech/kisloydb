@@ -549,7 +549,11 @@ mod test {
     async fn test_background_discovery() -> YdbResult<()> {
         let cred = DBCredentials {
             database: test_client_builder().database.clone(),
-            token_cache: TokenCache::new(test_client_builder().credentials.clone()),
+            token_cache: TokenCache::new(
+                test_client_builder().credentials.clone(),
+                crate::driver_trace::noop_driver_trace(),
+            ),
+            driver_trace: crate::driver_trace::noop_driver_trace(),
         };
 
         let interceptor =
